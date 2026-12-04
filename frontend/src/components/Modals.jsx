@@ -498,7 +498,7 @@ export function CommandPalette({ open, onClose, castings, onNavigate, onNewCasti
     { id: 'new-casting', label: 'Create new casting', icon: Plus, run: () => onNewCasting() },
     { id: 'go-dashboard', label: 'Go to Dashboard', icon: LayoutDashboard, run: () => onNavigate('dashboard') },
     { id: 'go-stones', label: 'Go to Stones', icon: Gem, run: () => onNavigate('stones') },
-    { id: 'go-new', label: 'Go to New casting', icon: Plus, run: () => onNavigate('new') },
+    { id: 'go-new', label: 'Go to Castings', icon: Plus, run: () => onNavigate('new') },
     { id: 'go-order', label: 'Go to Orders', icon: ClipboardList, run: () => onNavigate('order') },
     { id: 'go-orders', label: 'Create new order', icon: ClipboardList, run: () => onNavigate('orders') },
     { id: 'go-audit', label: 'Open activity log', icon: Activity, run: () => onNavigate('audit') },

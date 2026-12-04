@@ -476,31 +476,8 @@ export function OrderRegister({
   const [query, setQuery] = useState('')
   const [dateFrom, setDateFrom] = useState('')
   const [dateTo, setDateTo] = useState('')
-  const [preset, setPreset] = useState('all')
   const fromRef = useRef(null)
   const toRef = useRef(null)
-
-  function applyPreset(nextPreset) {
-    setPreset(nextPreset)
-    if (nextPreset === 'all') {
-      setDateFrom('')
-      setDateTo('')
-      return
-    }
-    const now = new Date()
-    const fmt = (d) =>
-      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-    const todayStr = fmt(now)
-    if (nextPreset === 'today') {
-      setDateFrom(todayStr)
-      setDateTo(todayStr)
-    } else if (nextPreset === '7d') {
-      const prev = new Date(now)
-      prev.setDate(prev.getDate() - 6)
-      setDateFrom(fmt(prev))
-      setDateTo(todayStr)
-    }
-  }
 
   const orderCounts = useMemo(() => {
     const completed = orders.filter((order) => order.status === 'Completed').length
@@ -548,7 +525,7 @@ export function OrderRegister({
           </div>
         </div>
 
-        <div className="table-controls">
+        <div className="table-controls orders-controls-row">
           <div className="segmented-tabs" role="tablist" aria-label="Filter orders by status">
             {[
               { id: 'all', label: 'All', count: orderCounts.all },
@@ -567,35 +544,11 @@ export function OrderRegister({
             ))}
           </div>
 
-          <div className="segmented-tabs">
-            <button
-              type="button"
-              className={`seg-tab ${preset === 'all' ? 'active' : ''}`}
-              onClick={() => applyPreset('all')}
-            >
-              All dates
-            </button>
-            <button
-              type="button"
-              className={`seg-tab ${preset === 'today' ? 'active' : ''}`}
-              onClick={() => applyPreset('today')}
-            >
-              Today
-            </button>
-            <button
-              type="button"
-              className={`seg-tab ${preset === '7d' ? 'active' : ''}`}
-              onClick={() => applyPreset('7d')}
-            >
-              7 Days
-            </button>
-          </div>
-
-          <label className="search-field" style={{ width: 190 }}>
+          <label className="search-field" style={{ width: 165 }}>
             <Search size={15} />
             <input
               aria-label="Search orders by customer or order number"
-              placeholder="Customer or order #…"
+              placeholder="Search customer…"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />
@@ -608,10 +561,7 @@ export function OrderRegister({
                 ref={fromRef}
                 type="date"
                 value={dateFrom}
-                onChange={(event) => {
-                  setPreset('custom')
-                  setDateFrom(event.target.value)
-                }}
+                onChange={(event) => setDateFrom(event.target.value)}
               />
             </label>
             <span style={{ color: 'var(--muted-light)' }}>–</span>
@@ -622,16 +572,13 @@ export function OrderRegister({
                 type="date"
                 value={dateTo}
                 min={dateFrom || undefined}
-                onChange={(event) => {
-                  setPreset('custom')
-                  setDateTo(event.target.value)
-                }}
+                onChange={(event) => setDateTo(event.target.value)}
               />
             </label>
           </div>
 
-          <button type="button" className="btn-secondary" onClick={() => window.print()} title="Print orders">
-            <Printer size={14} /> Print
+          <button type="button" className="icon-button" onClick={() => window.print()} title="Print orders" aria-label="Print orders">
+            <Printer size={15} />
           </button>
 
           <button type="button" className="btn-primary" onClick={onCreateNew}>
@@ -661,6 +608,12 @@ export function OrderRegister({
         <div className="saved-order-list">
           {filteredOrders.map((order) => {
             const totalStones = order.stone_totals.reduce((sum, stone) => sum + stone.quantity, 0)
+            const sortedItems = [...(order.items || [])].sort((a, b) =>
+              String(a.serial || '').localeCompare(String(b.serial || ''), undefined, {
+                numeric: true,
+                sensitivity: 'base',
+              }),
+            )
             const isCompleted = order.status === 'Completed'
             const isUpdating = updatingOrderId === order.id
             return (
@@ -719,6 +672,21 @@ export function OrderRegister({
                 </div>
 
                 <section className="saved-stone-requirements">
+                  {sortedItems.length > 0 && (
+                    <div className="order-items-strip">
+                      <span className="order-items-label">Castings</span>
+                      {sortedItems.map((item) => (
+                        <div className="order-item-pill" key={item.casting_id}>
+                          <span className="order-item-serial">{item.serial}</span>
+                          <strong>{item.design}</strong>
+                          <span className="order-item-weight">
+                            {formatDecimal(item.weight_total || item.weight_per_piece)} g
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
                   {order.stone_totals.length ? (
                     <div className="saved-stone-table">
                       <div className="saved-stone-table-head">
@@ -731,7 +699,7 @@ export function OrderRegister({
                           <span style={{ fontWeight: 700, color: 'var(--ink)' }}>{stone.type}</span>
                           <strong>{stone.quantity} pcs</strong>
                           <div className="saved-stone-by-casting">
-                            {order.items.map((item) => {
+                            {sortedItems.map((item) => {
                               const used =
                                 item.stones?.find((entry) => entry.type === stone.type)?.quantity || 0
                               return (

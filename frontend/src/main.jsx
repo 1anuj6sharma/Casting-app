@@ -44,7 +44,7 @@ import {
 const navItems = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'stones', label: 'Stones', icon: Gem },
-  { id: 'new', label: 'New casting', icon: Plus },
+  { id: 'new', label: 'Castings', icon: Package },
   { id: 'order', label: 'Orders', icon: ClipboardList },
 ]
 
@@ -58,7 +58,7 @@ const PAGE_META = {
     subtitle: 'Manage master stone types used across casting designs.',
   },
   new: {
-    title: 'New Casting',
+    title: 'Castings',
     subtitle: 'Register a new casting design with base weight and stone setup.',
   },
   order: {
