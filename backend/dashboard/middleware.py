@@ -13,7 +13,7 @@ class LocalFrontendCorsMiddleware:
         origin = request.headers.get("Origin")
         if request.method == "OPTIONS" and request.path.startswith("/api/") and origin in self.allowed_origins:
             response = HttpResponse(status=204)
-            response["Access-Control-Allow-Methods"] = "GET, POST, PATCH, OPTIONS"
+            response["Access-Control-Allow-Methods"] = "GET, POST, PATCH, DELETE, OPTIONS"
             response["Access-Control-Allow-Headers"] = "Content-Type"
             response["Access-Control-Max-Age"] = "86400"
         else:
