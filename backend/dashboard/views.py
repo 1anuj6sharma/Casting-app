@@ -44,6 +44,10 @@ def _order_data(order):
         "id": order.id,
         "order_number": order.order_number,
         "customer_name": order.customer_name,
+<<<<<<< HEAD
+=======
+        "status": order.status,
+>>>>>>> 02957726eb3054b98dcade068a9f58d138c3fa8a
         "created_at": order.created_at.isoformat(),
         "items": items,
         "stone_totals": [{"type": name, "quantity": quantity} for name, quantity in totals.items()],
@@ -51,6 +55,36 @@ def _order_data(order):
     }
 
 
+<<<<<<< HEAD
+=======
+def _sync_casting_statuses(casting_ids):
+    ids = list(set(casting_ids))
+    if not ids:
+        return
+    pending_ids = set(
+        CastingOrderItem.objects.filter(
+            casting_id__in=ids,
+            order__status=CastingOrder.Status.PENDING,
+        ).values_list("casting_id", flat=True)
+    )
+    completed_ids = set(
+        CastingOrderItem.objects.filter(
+            casting_id__in=ids,
+            order__status=CastingOrder.Status.COMPLETED,
+        ).values_list("casting_id", flat=True)
+    )
+    for casting in Casting.objects.filter(id__in=ids):
+        next_status = (
+            Casting.Status.COMPLETED
+            if casting.id in completed_ids and casting.id not in pending_ids
+            else Casting.Status.CASTING
+        )
+        if casting.status != next_status:
+            casting.status = next_status
+            casting.save(update_fields=["status"])
+
+
+>>>>>>> 02957726eb3054b98dcade068a9f58d138c3fa8a
 def _body(request):
     try:
         return json.loads(request.body or b"{}")
@@ -66,6 +100,11 @@ def dashboard_summary(request):
         "metrics": {
             "total_castings": Casting.objects.count(),
             "total_orders": CastingOrder.objects.count(),
+<<<<<<< HEAD
+=======
+            "pending_orders": CastingOrder.objects.filter(status=CastingOrder.Status.PENDING).count(),
+            "completed_orders": CastingOrder.objects.filter(status=CastingOrder.Status.COMPLETED).count(),
+>>>>>>> 02957726eb3054b98dcade068a9f58d138c3fa8a
             "completed_castings": Casting.objects.filter(status=Casting.Status.COMPLETED).count(),
             "pieces_today": today_castings.count(),
             "metal_cast_today": str(today_castings.aggregate(total=Sum("gross_weight"))["total"] or Decimal("0")),
@@ -192,6 +231,10 @@ def orders(request):
                                  stone_requirements=stones)
                 for casting, quantity, weight_per_piece, stones in normalized
             ])
+<<<<<<< HEAD
+=======
+            _sync_casting_statuses([casting.id for casting, _, _, _ in normalized])
+>>>>>>> 02957726eb3054b98dcade068a9f58d138c3fa8a
         AuditEntry.objects.create(action="New order created", detail=f"{order.order_number} · {len(normalized)} casting type(s)")
         return JsonResponse({"order": _order_data(order)}, status=201)
     except Casting.DoesNotExist:
@@ -201,16 +244,46 @@ def orders(request):
 
 
 @csrf_exempt
+<<<<<<< HEAD
 @require_http_methods(["DELETE"])
+=======
+@require_http_methods(["PATCH", "DELETE"])
+>>>>>>> 02957726eb3054b98dcade068a9f58d138c3fa8a
 def delete_order(request, order_id):
     try:
         order = CastingOrder.objects.get(pk=order_id)
     except CastingOrder.DoesNotExist:
         return JsonResponse({"error": "Order not found."}, status=404)
+<<<<<<< HEAD
     order_number = order.order_number
     order.delete()
     AuditEntry.objects.create(action="Order deleted", detail=order_number)
     return JsonResponse({"deleted": True, "id": order_id})
+=======
+    casting_ids = list(order.items.values_list("casting_id", flat=True))
+    if request.method == "DELETE":
+        order_number = order.order_number
+        with transaction.atomic():
+            order.delete()
+            _sync_casting_statuses(casting_ids)
+        AuditEntry.objects.create(action="Order deleted", detail=order_number)
+        return JsonResponse({"deleted": True, "id": order_id})
+
+    try:
+        data = _body(request)
+    except ValueError as error:
+        return JsonResponse({"error": str(error)}, status=400)
+
+    status = data.get("status", order.status)
+    if status not in CastingOrder.Status.values:
+        return JsonResponse({"error": "Choose a valid order status."}, status=400)
+    with transaction.atomic():
+        order.status = status
+        order.save(update_fields=["status"])
+        _sync_casting_statuses(casting_ids)
+    AuditEntry.objects.create(action="Order updated", detail=f"{order.order_number} · {order.status}")
+    return JsonResponse({"order": _order_data(order)})
+>>>>>>> 02957726eb3054b98dcade068a9f58d138c3fa8a
 
 
 @csrf_exempt
