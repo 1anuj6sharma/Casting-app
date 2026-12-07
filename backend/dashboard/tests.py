@@ -1,4 +1,5 @@
 import json
+from unittest.mock import patch
 from django.test import TestCase
 
 from .models import Casting, CastingOrder
@@ -13,7 +14,34 @@ class OrderCompletionTests(TestCase):
             stone_weight="0.200",
         )
 
+    def _login(self):
+        with patch("dashboard.views._dashboard_login_credentials", return_value=("admin@inverosoft.com", "secret123")):
+            res = self.client.post(
+                "/api/auth/login/",
+                data=json.dumps({"email": "admin@inverosoft.com", "password": "secret123"}),
+                content_type="application/json",
+            )
+            self.assertEqual(res.status_code, 200)
+            self.assertTrue(res.json()["authenticated"])
+
+    def test_requires_login_and_allows_logout(self):
+        unauth_res = self.client.get("/api/summary/")
+        self.assertEqual(unauth_res.status_code, 401)
+        status_res = self.client.get("/api/auth/status/")
+        self.assertEqual(status_res.status_code, 200)
+        self.assertFalse(status_res.json()["authenticated"])
+
+        self._login()
+        self.assertTrue(self.client.get("/api/auth/status/").json()["authenticated"])
+        self.assertEqual(self.client.get("/api/summary/").status_code, 200)
+
+        logout_res = self.client.post("/api/auth/logout/")
+        self.assertEqual(logout_res.status_code, 200)
+        self.assertFalse(logout_res.json()["authenticated"])
+        self.assertEqual(self.client.get("/api/summary/").status_code, 401)
+
     def test_order_completion_auto_syncs_casting_status_and_summary(self):
+        self._login()
         create_res = self.client.post(
             "/api/orders/",
             data=json.dumps({
