@@ -56,10 +56,6 @@ class StoneType(models.Model):
 
 
 class CastingOrder(models.Model):
-<<<<<<< HEAD
-    order_number = models.CharField(max_length=32, unique=True, blank=True)
-    customer_name = models.CharField(max_length=120, blank=True)
-=======
     class Status(models.TextChoices):
         PENDING = "Pending", "Pending"
         COMPLETED = "Completed", "Completed"
@@ -67,7 +63,6 @@ class CastingOrder(models.Model):
     order_number = models.CharField(max_length=32, unique=True, blank=True)
     customer_name = models.CharField(max_length=120, blank=True)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
->>>>>>> 02957726eb3054b98dcade068a9f58d138c3fa8a
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

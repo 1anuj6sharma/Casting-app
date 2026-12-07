@@ -44,6 +44,9 @@ SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY')
 if not SECRET_KEY:
     raise ImproperlyConfigured('Set DJANGO_SECRET_KEY in the project root .env file or environment.')
 
+DASHBOARD_LOGIN_EMAIL = os.environ.get('DASHBOARD_LOGIN_EMAIL', '').strip().casefold()
+DASHBOARD_LOGIN_PASSWORD = os.environ.get('DASHBOARD_LOGIN_PASSWORD', '')
+
 ALLOWED_HOSTS = [host.strip() for host in os.environ.get('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',') if host.strip()]
 
 
@@ -55,9 +58,8 @@ INSTALLED_APPS = [
     'django.contrib.contenttypes',
     'django.contrib.sessions',
     'django.contrib.messages',
-    'django.contrib.staticfiles',
-
     'dashboard',
+    'django.contrib.staticfiles',
 ]
 
 MIDDLEWARE = [
@@ -68,6 +70,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'dashboard.middleware.DashboardSessionAuthMiddleware',
     'dashboard.middleware.LocalFrontendCorsMiddleware',
 ]
 
@@ -139,6 +142,10 @@ USE_TZ = True
 STATIC_URL = 'static/'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 TIME_ZONE = 'Asia/Kolkata'
+
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = 'Lax'
+SESSION_COOKIE_AGE = 60 * 60 * 12
 
 
 # Email

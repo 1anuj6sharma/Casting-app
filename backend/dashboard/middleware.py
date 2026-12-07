@@ -1,4 +1,23 @@
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
+
+
+class DashboardSessionAuthMiddleware:
+    """Require the single configured dashboard login for every API route."""
+
+    public_api_paths = {"/api/auth/login/", "/api/auth/status/"}
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if (
+            request.path.startswith("/api/")
+            and request.path not in self.public_api_paths
+            and request.method != "OPTIONS"
+            and not request.session.get("dashboard_authenticated")
+        ):
+            return JsonResponse({"error": "Authentication required."}, status=401)
+        return self.get_response(request)
 
 
 class LocalFrontendCorsMiddleware:
@@ -13,11 +32,7 @@ class LocalFrontendCorsMiddleware:
         origin = request.headers.get("Origin")
         if request.method == "OPTIONS" and request.path.startswith("/api/") and origin in self.allowed_origins:
             response = HttpResponse(status=204)
-<<<<<<< HEAD
-            response["Access-Control-Allow-Methods"] = "GET, POST, PATCH, OPTIONS"
-=======
             response["Access-Control-Allow-Methods"] = "GET, POST, PATCH, DELETE, OPTIONS"
->>>>>>> 02957726eb3054b98dcade068a9f58d138c3fa8a
             response["Access-Control-Allow-Headers"] = "Content-Type"
             response["Access-Control-Max-Age"] = "86400"
         else:

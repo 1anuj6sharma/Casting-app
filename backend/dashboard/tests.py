@@ -1,8 +1,3 @@
-<<<<<<< HEAD
-from django.test import TestCase
-
-# Create your tests here.
-=======
 import json
 from django.test import TestCase
 
@@ -67,4 +62,3 @@ class OrderCompletionTests(TestCase):
         self.assertEqual(reopen_res.status_code, 200)
         self.casting.refresh_from_db()
         self.assertEqual(self.casting.status, "Casting")
->>>>>>> 02957726eb3054b98dcade068a9f58d138c3fa8a

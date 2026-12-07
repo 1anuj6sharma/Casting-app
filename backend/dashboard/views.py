@@ -1,6 +1,8 @@
 import json
+import hmac
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
+from django.conf import settings
 from django.db import transaction
 from django.db.models import Sum
 from django.http import JsonResponse
@@ -9,6 +11,62 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 
 from .models import AuditEntry, Casting, CastingOrder, CastingOrderItem, CastingStone, InventoryItem, StoneType
+
+
+def _dashboard_login_credentials():
+    """Read local .env login values per attempt so edits apply without a restart."""
+    credentials = {}
+    env_path = settings.BASE_DIR.parent / ".env"
+    try:
+        for line in env_path.read_text(encoding="utf-8-sig").splitlines():
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            key = key.strip()
+            if key in {"DASHBOARD_LOGIN_EMAIL", "DASHBOARD_LOGIN_PASSWORD"}:
+                credentials[key] = value.strip().strip('"').strip("'")
+    except OSError:
+        pass
+
+    email = credentials.get("DASHBOARD_LOGIN_EMAIL", settings.DASHBOARD_LOGIN_EMAIL)
+    password = credentials.get("DASHBOARD_LOGIN_PASSWORD", settings.DASHBOARD_LOGIN_PASSWORD)
+    return email.strip().casefold(), password
+
+
+@csrf_exempt
+@require_http_methods(["POST"])
+def sign_in(request):
+    login_email, login_password = _dashboard_login_credentials()
+    if not login_email or not login_password:
+        return JsonResponse({"error": "Sign-in is not configured. Add DASHBOARD_LOGIN_EMAIL and DASHBOARD_LOGIN_PASSWORD to .env."}, status=503)
+    try:
+        data = _body(request)
+    except ValueError as error:
+        return JsonResponse({"error": str(error)}, status=400)
+
+    email = str(data.get("email", "")).strip().casefold()
+    password = str(data.get("password", ""))
+    email_matches = hmac.compare_digest(email, login_email)
+    password_matches = hmac.compare_digest(password, login_password)
+    if not (email_matches and password_matches):
+        return JsonResponse({"error": "Invalid email or password."}, status=401)
+
+    request.session.flush()
+    request.session["dashboard_authenticated"] = True
+    return JsonResponse({"authenticated": True})
+
+
+@require_http_methods(["GET"])
+def sign_in_status(request):
+    return JsonResponse({"authenticated": bool(request.session.get("dashboard_authenticated"))})
+
+
+@csrf_exempt
+@require_http_methods(["POST"])
+def sign_out(request):
+    request.session.flush()
+    return JsonResponse({"authenticated": False})
 
 
 def _casting_data(item):
@@ -44,10 +102,7 @@ def _order_data(order):
         "id": order.id,
         "order_number": order.order_number,
         "customer_name": order.customer_name,
-<<<<<<< HEAD
-=======
         "status": order.status,
->>>>>>> 02957726eb3054b98dcade068a9f58d138c3fa8a
         "created_at": order.created_at.isoformat(),
         "items": items,
         "stone_totals": [{"type": name, "quantity": quantity} for name, quantity in totals.items()],
@@ -55,8 +110,6 @@ def _order_data(order):
     }
 
 
-<<<<<<< HEAD
-=======
 def _sync_casting_statuses(casting_ids):
     ids = list(set(casting_ids))
     if not ids:
@@ -84,7 +137,6 @@ def _sync_casting_statuses(casting_ids):
             casting.save(update_fields=["status"])
 
 
->>>>>>> 02957726eb3054b98dcade068a9f58d138c3fa8a
 def _body(request):
     try:
         return json.loads(request.body or b"{}")
@@ -100,11 +152,8 @@ def dashboard_summary(request):
         "metrics": {
             "total_castings": Casting.objects.count(),
             "total_orders": CastingOrder.objects.count(),
-<<<<<<< HEAD
-=======
             "pending_orders": CastingOrder.objects.filter(status=CastingOrder.Status.PENDING).count(),
             "completed_orders": CastingOrder.objects.filter(status=CastingOrder.Status.COMPLETED).count(),
->>>>>>> 02957726eb3054b98dcade068a9f58d138c3fa8a
             "completed_castings": Casting.objects.filter(status=Casting.Status.COMPLETED).count(),
             "pieces_today": today_castings.count(),
             "metal_cast_today": str(today_castings.aggregate(total=Sum("gross_weight"))["total"] or Decimal("0")),
@@ -231,10 +280,7 @@ def orders(request):
                                  stone_requirements=stones)
                 for casting, quantity, weight_per_piece, stones in normalized
             ])
-<<<<<<< HEAD
-=======
             _sync_casting_statuses([casting.id for casting, _, _, _ in normalized])
->>>>>>> 02957726eb3054b98dcade068a9f58d138c3fa8a
         AuditEntry.objects.create(action="New order created", detail=f"{order.order_number} · {len(normalized)} casting type(s)")
         return JsonResponse({"order": _order_data(order)}, status=201)
     except Casting.DoesNotExist:
@@ -244,22 +290,12 @@ def orders(request):
 
 
 @csrf_exempt
-<<<<<<< HEAD
-@require_http_methods(["DELETE"])
-=======
 @require_http_methods(["PATCH", "DELETE"])
->>>>>>> 02957726eb3054b98dcade068a9f58d138c3fa8a
 def delete_order(request, order_id):
     try:
         order = CastingOrder.objects.get(pk=order_id)
     except CastingOrder.DoesNotExist:
         return JsonResponse({"error": "Order not found."}, status=404)
-<<<<<<< HEAD
-    order_number = order.order_number
-    order.delete()
-    AuditEntry.objects.create(action="Order deleted", detail=order_number)
-    return JsonResponse({"deleted": True, "id": order_id})
-=======
     casting_ids = list(order.items.values_list("casting_id", flat=True))
     if request.method == "DELETE":
         order_number = order.order_number
@@ -283,7 +319,6 @@ def delete_order(request, order_id):
         _sync_casting_statuses(casting_ids)
     AuditEntry.objects.create(action="Order updated", detail=f"{order.order_number} · {order.status}")
     return JsonResponse({"order": _order_data(order)})
->>>>>>> 02957726eb3054b98dcade068a9f58d138c3fa8a
 
 
 @csrf_exempt

@@ -1,0 +1,17 @@
+[07/Dec/2026 14:19:55] "GET / HTTP/1.1" 200 806
+[07/Dec/2026 14:19:56,082] - Broken pipe from ('127.0.0.1', 52558)
+[07/Dec/2026 14:20:26] "GET / HTTP/1.1" 200 806
+[07/Dec/2026 14:20:26] "GET /api/auth/status/ HTTP/1.1" 200 24
+[07/Dec/2026 14:20:39] "GET / HTTP/1.1" 200 806
+[07/Dec/2026 14:20:39] "GET /api/auth/status/ HTTP/1.1" 200 24
+[07/Dec/2026 14:20:39] "GET /favicon.ico HTTP/1.1" 200 806
+[07/Dec/2026 14:40:38] "POST /api/auth/login/ HTTP/1.1" 200 23
+[07/Dec/2026 14:40:38] "GET /api/stones/ HTTP/1.1" 200 76
+[07/Dec/2026 14:40:38] "GET /api/orders/ HTTP/1.1" 200 1313
+[07/Dec/2026 14:40:38] "GET /api/summary/ HTTP/1.1" 200 4752
+[07/Dec/2026 14:41:03] "POST /api/auth/logout/ HTTP/1.1" 200 24
+[07/Dec/2026 14:41:20] "POST /api/auth/login/ HTTP/1.1" 401 39
+[07/Dec/2026 14:41:25] "POST /api/auth/login/ HTTP/1.1" 200 23
+[07/Dec/2026 14:41:25] "GET /api/stones/ HTTP/1.1" 200 76
+[07/Dec/2026 14:41:25] "GET /api/summary/ HTTP/1.1" 200 4752
+[07/Dec/2026 14:41:25] "GET /api/orders/ HTTP/1.1" 200 1313
