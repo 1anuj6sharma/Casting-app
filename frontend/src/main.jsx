@@ -843,9 +843,6 @@ function App() {
                     </div>
                     <div>
                       <h2>Casting Register</h2>
-                      <p className="panel-caption">
-                        Click any row to inspect stone breakdown or edit design details
-                      </p>
                     </div>
                   </div>
 
@@ -944,7 +941,6 @@ function App() {
                   <span>
                     Showing <strong>{rows.length}</strong> of <strong>{allCastings.length}</strong> castings
                   </span>
-                  <span>Tip: Press Ctrl+K anywhere for quick search</span>
                 </div>
               </section>
             </>
@@ -1016,9 +1012,6 @@ function App() {
                   </div>
                   <div>
                     <h2>Stones</h2>
-                    <p className="panel-caption">
-                      Configure reusable stone types across your casting designs
-                    </p>
                   </div>
                 </div>
               </div>
@@ -1107,7 +1100,6 @@ function App() {
 
           <footer className="page-footer">
             <span>Casting · InveroSoft</span>
-            <span>Every piece accounted for</span>
           </footer>
         </div>
       </main>

@@ -111,7 +111,6 @@ export function StoneManager({ stones, castings = [], onAdded, onRequestDelete }
       <div className="stone-manager-list-heading">
         <div>
           <h3>Available stone types</h3>
-          <p>Ready for selection inside casting designs and order calculations.</p>
         </div>
         <span className="nav-badge" style={{ marginLeft: 0 }}>
           {filteredStones.length} type{filteredStones.length === 1 ? '' : 's'}
@@ -512,20 +511,23 @@ export function OrderRegister({
 
   return (
     <>
-      <div className="panel-heading">
-        <div className="section-title-wrap">
-          <div className="section-icon">
-            <ClipboardList size={18} />
+      <div className="panel-heading orders-panel-heading">
+        <div className="orders-top-row">
+          <div className="section-title-wrap">
+            <div className="section-icon">
+              <ClipboardList size={18} />
+            </div>
+            <div>
+              <h2>Orders</h2>
+            </div>
           </div>
-          <div>
-            <h2>Orders</h2>
-            <p className="panel-caption">
-              {orderCounts.pending} pending · {orderCounts.completed} completed ({orders.length} total)
-            </p>
-          </div>
+          <button type="button" className="btn-primary orders-new-button" onClick={onCreateNew}>
+            <Plus size={15} /> New Order
+          </button>
         </div>
 
         <div className="table-controls orders-controls-row">
+          <div className="orders-filter-row">
           <div className="segmented-tabs" role="tablist" aria-label="Filter orders by status">
             {[
               { id: 'all', label: 'All', count: orderCounts.all },
@@ -544,7 +546,13 @@ export function OrderRegister({
             ))}
           </div>
 
-          <label className="search-field" style={{ width: 165 }}>
+          <button type="button" className="icon-button orders-print-button" onClick={() => window.print()} title="Print orders" aria-label="Print orders">
+            <Printer size={15} />
+          </button>
+          </div>
+
+          <div className="orders-search-date-row">
+          <label className="search-field orders-search-field" style={{ width: 165 }}>
             <Search size={15} />
             <input
               aria-label="Search orders by customer or order number"
@@ -554,12 +562,13 @@ export function OrderRegister({
             />
           </label>
 
-          <div className="order-date-range">
+          <div className="order-date-range orders-date-range">
             <label>
               <span>From</span>
               <input
                 ref={fromRef}
                 type="date"
+                aria-label="Filter orders from date"
                 value={dateFrom}
                 onChange={(event) => setDateFrom(event.target.value)}
               />
@@ -570,20 +579,15 @@ export function OrderRegister({
               <input
                 ref={toRef}
                 type="date"
+                aria-label="Filter orders to date"
                 value={dateTo}
                 min={dateFrom || undefined}
                 onChange={(event) => setDateTo(event.target.value)}
               />
             </label>
           </div>
+          </div>
 
-          <button type="button" className="icon-button" onClick={() => window.print()} title="Print orders" aria-label="Print orders">
-            <Printer size={15} />
-          </button>
-
-          <button type="button" className="btn-primary" onClick={onCreateNew}>
-            <Plus size={15} /> New Order
-          </button>
         </div>
       </div>
 

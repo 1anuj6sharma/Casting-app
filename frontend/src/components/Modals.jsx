@@ -127,9 +127,8 @@ export function CastingModal({ onClose, onSaved, casting = null, inline = false,
       >
         <div className="modal-top">
           <div>
-            <span className="eyebrow">Casting Register</span>
             <h2 id="modal-title">{casting ? `Edit ${casting.serial}` : 'Create new casting'}</h2>
-            <p>{casting ? 'Update design details, weight, and stone setup.' : 'Record design specifications and stone requirements.'}</p>
+            {casting && <p>Update design details, weight, and stone setup.</p>}
           </div>
           <button className="icon-button" onClick={onClose} aria-label={inline ? 'Back to dashboard' : 'Close'}>
             <X size={18} />

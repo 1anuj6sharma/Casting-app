@@ -2358,6 +2358,50 @@ tbody tr:last-child td {
   width: 102px;
 }
 
+.orders-panel-heading {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.orders-top-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.orders-new-button {
+  flex: 0 0 auto;
+}
+
+.orders-controls-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.orders-filter-row,
+.orders-search-date-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.orders-search-date-row {
+  flex-wrap: wrap;
+}
+
+.orders-search-field {
+  flex: 0 0 165px;
+  width: 165px;
+}
+
 @media (min-width: 1120px) {
   .orders-controls-row {
     flex-wrap: nowrap;
@@ -2556,6 +2600,148 @@ tbody tr:last-child td {
 }
 
 @media (max-width: 560px) {
+  .orders-panel-heading {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 12px;
+  }
+  .orders-top-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .orders-new-button {
+    height: 32px;
+    flex: 0 0 auto;
+    gap: 4px;
+    padding-inline: 8px;
+    font-size: 10px;
+  }
+  .orders-controls-row {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+  .orders-filter-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .orders-filter-row .segmented-tabs {
+    min-width: 0;
+    padding: 2px;
+  }
+  .orders-filter-row .seg-tab {
+    height: 26px;
+    gap: 3px;
+    padding-inline: 5px;
+    font-size: 9px;
+  }
+  .orders-filter-row .seg-count {
+    padding-inline: 4px;
+    font-size: 8px;
+  }
+  .orders-print-button {
+    width: 32px;
+    height: 32px;
+    flex: 0 0 32px;
+  }
+  .orders-search-date-row {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+  .orders-search-field {
+    width: 100% !important;
+    flex: 0 0 auto;
+    min-width: 0;
+    height: 32px;
+    gap: 4px;
+    padding-inline: 7px;
+  }
+  .orders-search-field input {
+    font-size: 9px;
+  }
+  .orders-search-field input::placeholder {
+    text-overflow: ellipsis;
+  }
+  .orders-date-range {
+    width: 100%;
+    min-width: 0;
+    height: 32px;
+    justify-content: space-between;
+    gap: 2px;
+    padding-inline: 4px;
+  }
+  .orders-date-range label {
+    gap: 2px;
+    font-size: 8px;
+  }
+  .orders-date-range input {
+    width: 48px;
+    min-width: 0;
+    font-size: 9px;
+  }
+  .orders-date-range .date-range-separator {
+    font-size: 9px;
+  }
+  .table-controls {
+    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 6px;
+  }
+  .table-controls > .segmented-tabs {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: start;
+    min-width: 0;
+  }
+  .table-controls > .search-field {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    width: 100%;
+  }
+  .table-controls > button {
+    grid-row: 1;
+    height: 32px;
+    gap: 4px;
+    padding-inline: 7px;
+    font-size: 10px;
+  }
+  .table-controls .seg-tab {
+    height: 26px;
+    gap: 4px;
+    padding-inline: 7px;
+    font-size: 10px;
+  }
+  .table-controls .seg-count {
+    padding-inline: 4px;
+    font-size: 9px;
+  }
+  .table-controls.orders-controls-row {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .orders-filter-row .seg-tab {
+    padding-inline: 5px;
+    font-size: 9px;
+  }
+  .orders-filter-row .seg-count {
+    font-size: 8px;
+  }
   .cmd-trigger {
     width: 36px;
     min-width: 36px;
@@ -2594,6 +2780,87 @@ tbody tr:last-child td {
   }
   .btn-primary .btn-label-hide-sm {
     display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .topbar {
+    gap: 8px;
+    padding-inline: 12px;
+  }
+  .topbar-left {
+    gap: 8px;
+  }
+  .topbar-actions {
+    gap: 6px;
+  }
+  .topbar-page-copy h1 {
+    font-size: 18px;
+    white-space: nowrap;
+  }
+  .cmd-trigger {
+    width: 36px;
+    min-width: 36px;
+    padding: 0;
+    justify-content: center;
+  }
+  .cmd-trigger span,
+  .cmd-trigger .kbd-chip {
+    display: none;
+  }
+  .btn-primary .btn-label-hide-sm {
+    display: none;
+  }
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .stat-card {
+    min-width: 0;
+    padding: 12px;
+  }
+  .saved-order-heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding: 12px;
+  }
+  .saved-order-meta {
+    display: grid;
+    grid-template-columns: max-content max-content minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .saved-order-number {
+    white-space: nowrap;
+    font-size: 11px;
+    padding: 4px 7px;
+  }
+  .saved-order-customer {
+    grid-column: 1 / -1;
+    min-width: 0;
+    padding-top: 7px;
+    border-top: 1px solid var(--border);
+  }
+  .saved-order-customer strong,
+  .saved-order-customer span {
+    overflow-wrap: anywhere;
+  }
+  .saved-order-actions {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .saved-order-actions .date-pill {
+    margin-right: auto;
+  }
+  .pipeline-legend {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 8px;
   }
 }
 
