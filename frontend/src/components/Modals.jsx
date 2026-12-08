@@ -447,7 +447,7 @@ export function CastingDrawer({ casting, onClose, onEdit, onDelete }) {
   )
 }
 
-export function ConfirmDialog({ title, message, confirmLabel = 'Delete', onCancel, onConfirm, busy = false }) {
+export function ConfirmDialog({ title, message, confirmLabel = 'Delete', confirmIcon: ConfirmIcon = Trash2, dangerTitle = false, onCancel, onConfirm, busy = false }) {
   return (
     <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && !busy && onCancel()}>
       <section className="modal-card" style={{ width: 'min(100%, 420px)' }} role="alertdialog" aria-modal="true">
@@ -467,7 +467,7 @@ export function ConfirmDialog({ title, message, confirmLabel = 'Delete', onCance
             <AlertTriangle size={20} />
           </div>
           <div>
-            <h3 style={{ margin: '0 0 6px', fontSize: 16.5, fontWeight: 700, color: 'var(--ink)' }}>{title}</h3>
+            <h3 style={{ margin: '0 0 6px', fontSize: 16.5, fontWeight: 700, color: dangerTitle ? 'var(--danger)' : 'var(--ink)' }}>{title}</h3>
             <p style={{ margin: 0, fontSize: 13, color: 'var(--muted)', lineHeight: 1.5 }}>{message}</p>
           </div>
         </div>
@@ -476,7 +476,7 @@ export function ConfirmDialog({ title, message, confirmLabel = 'Delete', onCance
             Cancel
           </button>
           <button type="button" className="btn-danger" onClick={onConfirm} disabled={busy}>
-            <Trash2 size={14} /> {busy ? 'Deleting…' : confirmLabel}
+            <ConfirmIcon size={14} /> {busy ? 'Deleting…' : confirmLabel}
           </button>
         </div>
       </section>
@@ -520,7 +520,9 @@ export function CommandPalette({ open, onClose, castings, onNavigate, onNewCasti
             onChange={(event) => setTerm(event.target.value)}
             onKeyDown={(event) => event.key === 'Escape' && onClose()}
           />
-          <span className="kbd-chip">ESC</span>
+          <button type="button" className="cmd-close" onClick={onClose} aria-label="Close search">
+            <X size={15} />
+          </button>
         </div>
 
         <div className="cmd-list">

@@ -39,5 +39,6 @@ class LocalFrontendCorsMiddleware:
             response = self.get_response(request)
         if origin in self.allowed_origins and request.path.startswith("/api/"):
             response["Access-Control-Allow-Origin"] = origin
+            response["Access-Control-Allow-Credentials"] = "true"
             response["Vary"] = "Origin"
         return response
