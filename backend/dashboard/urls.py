@@ -16,4 +16,5 @@ urlpatterns = [
     path("stones/<int:stone_id>/", views.delete_stone_type, name="stone-type-delete"),
     path("labels/", views.labels, name="labels"),
     path("audit/", views.audit_log, name="audit-log"),
+    path("audit/<int:entry_id>/", views.delete_audit_entry, name="audit-entry-delete"),
 ]

@@ -743,7 +743,7 @@ export function OrderRegister({
   )
 }
 
-export function AuditTimeline({ entries }) {
+export function AuditTimeline({ entries, onDeleteAll, onDeleteEntry }) {
   const [filter, setFilter] = useState('all')
 
   const filtered = useMemo(() => {
@@ -781,6 +781,9 @@ export function AuditTimeline({ entries }) {
               </button>
             ))}
           </div>
+          <button type="button" className="btn-danger" onClick={onDeleteAll} disabled={!entries.length}>
+            <Trash2 size={14} /> Delete All
+          </button>
         </div>
       </div>
 
@@ -806,6 +809,9 @@ export function AuditTimeline({ entries }) {
                 <time title={formatDate(entry.created_at, true)}>
                   {formatRelativeTime(entry.created_at)}
                 </time>
+                <button type="button" className="action-icon-btn danger audit-delete" aria-label={`Delete ${entry.action} activity`} title="Delete activity" onClick={() => onDeleteEntry(entry)}>
+                  <Trash2 size={14} />
+                </button>
               </div>
             )
           })}

@@ -456,7 +456,21 @@ def labels(request):
     return JsonResponse({"labels": [_casting_data(item) for item in rows]})
 
 
+@csrf_exempt
+@require_http_methods(["GET", "DELETE"])
 def audit_log(request):
+    if request.method == "DELETE":
+        deleted, _ = AuditEntry.objects.all().delete()
+        return JsonResponse({"deleted": deleted})
     return JsonResponse({"entries": [{"id": entry.id, "action": entry.action,
         "detail": entry.detail, "created_at": entry.created_at.isoformat()}
         for entry in AuditEntry.objects.all()[:100]]})
+
+
+@csrf_exempt
+@require_http_methods(["DELETE"])
+def delete_audit_entry(request, entry_id):
+    deleted, _ = AuditEntry.objects.filter(pk=entry_id).delete()
+    if not deleted:
+        return JsonResponse({"error": "Activity entry not found."}, status=404)
+    return JsonResponse({"deleted": True, "id": entry_id})

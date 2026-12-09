@@ -500,6 +500,14 @@ function App() {
         await api(`/stones/${confirmDelete.item.id}/`, { method: 'DELETE' })
         await refreshStones()
         showToast(`${confirmDelete.item.name} removed from catalog`)
+      } else if (confirmDelete.type === 'audit-all') {
+        await api('/audit/', { method: 'DELETE' })
+        await refresh()
+        showToast('Activity history deleted')
+      } else if (confirmDelete.type === 'audit') {
+        await api(`/audit/${confirmDelete.item.id}/`, { method: 'DELETE' })
+        await refresh()
+        showToast('Activity deleted')
       }
       setConfirmDelete(null)
     } catch (err) {
@@ -1029,7 +1037,11 @@ function App() {
 
           {active === 'audit' && (
             <section className="panel">
-              <AuditTimeline entries={data.recent_audit || []} />
+              <AuditTimeline
+                entries={data.recent_audit || []}
+                onDeleteAll={() => setConfirmDelete({ type: 'audit-all' })}
+                onDeleteEntry={(entry) => setConfirmDelete({ type: 'audit', item: entry })}
+              />
             </section>
           )}
 
@@ -1148,14 +1160,22 @@ function App() {
       {confirmDelete && (
         <ConfirmDialog
           title={
-            confirmDelete.type === 'casting'
+            confirmDelete.type === 'audit-all'
+              ? 'Delete all activity?'
+              : confirmDelete.type === 'audit'
+                ? 'Delete this activity?'
+                : confirmDelete.type === 'casting'
               ? `Delete ${confirmDelete.item.serial}?`
               : confirmDelete.type === 'order'
                 ? `Delete ${confirmDelete.item.order_number}?`
                 : `Delete "${confirmDelete.item.name}"?`
           }
           message={
-            confirmDelete.type === 'casting'
+            confirmDelete.type === 'audit-all'
+              ? 'This will permanently remove the entire workshop activity history.'
+              : confirmDelete.type === 'audit'
+                ? `This will permanently remove “${confirmDelete.item.action}” from the activity history.`
+                : confirmDelete.type === 'casting'
               ? `This will permanently remove "${confirmDelete.item.design}" and its stone breakdown.`
               : confirmDelete.type === 'order'
                 ? `This will permanently remove the order for ${confirmDelete.item.customer_name || 'this customer'}.`
