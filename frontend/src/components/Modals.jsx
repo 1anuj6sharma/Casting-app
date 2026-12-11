@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import {
   Activity,
   AlertTriangle,
@@ -26,19 +26,34 @@ export function CastingModal({ onClose, onSaved, casting = null, inline = false,
     (casting?.stones || []).map((stone) => ({
       type: stone.type === 'Other' ? 'Other' : stone.type,
       customType: stone.type === 'Other' ? stone.type : '',
+      size_mm: String(stone.size_mm ?? ''),
       quantity: String(stone.quantity ?? 1),
       weight: String(stone.weight ?? '0.000'),
     })),
   )
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  const [designPhoto, setDesignPhoto] = useState(null)
+  const [removeDesignPhoto, setRemoveDesignPhoto] = useState(false)
+  const [photoPreview, setPhotoPreview] = useState(casting?.photo_url || '')
+  const photoInput = useRef(null)
+
+  useEffect(() => {
+    if (designPhoto) {
+      const previewUrl = URL.createObjectURL(designPhoto)
+      setPhotoPreview(previewUrl)
+      return () => URL.revokeObjectURL(previewUrl)
+    }
+    setPhotoPreview(removeDesignPhoto ? '' : casting?.photo_url || '')
+    return undefined
+  }, [casting?.photo_url, designPhoto, removeDesignPhoto])
 
   const change = (event) => setForm({ ...form, [event.target.name]: event.target.value })
 
   function addStone() {
     setStones((current) =>
       current.length < 100
-        ? [...current, { type: '', customType: '', quantity: '1', weight: '0.000' }]
+        ? [...current, { type: '', customType: '', size_mm: '', quantity: '1', weight: '0.000' }]
         : current,
     )
   }
@@ -84,20 +99,22 @@ export function CastingModal({ onClose, onSaved, casting = null, inline = false,
     }
     const stoneQuantity = stones.reduce((total, stone) => total + Number(stone.quantity), 0)
     const stoneWeight = stones.reduce((total, stone) => total + (Number(stone.weight) || 0), 0)
-    const payload = {
-      ...form,
-      stone_count: stoneQuantity,
-      stone_weight: stoneWeight.toFixed(3),
-      stones: stones.map((stone) => ({
+    const payload = new FormData()
+    Object.entries(form).forEach(([key, value]) => payload.append(key, value ?? ''))
+    payload.append('stone_count', String(stoneQuantity))
+    payload.append('stone_weight', stoneWeight.toFixed(3))
+    payload.append('stones', JSON.stringify(stones.map((stone) => ({
         type: stoneName(stone),
+        size_mm: stone.size_mm || '',
         quantity: stone.quantity,
         weight: stone.weight || '0.000',
-      })),
-    }
+      }))))
+    if (designPhoto) payload.append('design_photo', designPhoto)
+    if (removeDesignPhoto) payload.append('remove_design_photo', 'true')
     try {
       const data = await api(casting ? `/castings/${casting.id}/` : '/castings/', {
         method: casting ? 'PATCH' : 'POST',
-        body: JSON.stringify(payload),
+        body: payload,
       })
       onSaved(data.casting)
       onClose()
@@ -136,6 +153,41 @@ export function CastingModal({ onClose, onSaved, casting = null, inline = false,
         </div>
 
         <form onSubmit={submit} className="casting-form">
+          <div className="full-field design-photo-field">
+            <input
+              ref={photoInput}
+              className="design-photo-input"
+              type="file"
+              accept="image/*"
+              aria-label="Choose design photo"
+            onChange={(event) => {
+              setDesignPhoto(event.target.files?.[0] || null)
+              setRemoveDesignPhoto(false)
+            }}
+            />
+            {photoPreview ? (
+              <div className="design-photo-preview">
+                <img src={photoPreview} alt="Design photo preview" />
+                <button
+                  type="button"
+                  className="design-photo-remove"
+                  aria-label="Remove design photo"
+                  title="Remove photo"
+                  onClick={() => {
+                    setDesignPhoto(null)
+                    setRemoveDesignPhoto(Boolean(casting?.photo_url))
+                    if (photoInput.current) photoInput.current.value = ''
+                  }}
+                >
+                  <X size={13} />
+                </button>
+              </div>
+            ) : (
+              <button type="button" className="btn-secondary design-photo-button" onClick={() => photoInput.current?.click()}>
+                <Plus size={14} /> {casting?.photo_url && !removeDesignPhoto ? 'Change Design Photo' : 'Design Photo'}
+              </button>
+            )}
+          </div>
           <label>
             Serial number
             <input
@@ -193,6 +245,7 @@ export function CastingModal({ onClose, onSaved, casting = null, inline = false,
               <div className="stone-entry-heading">
                 <span />
                 <span>Stone type</span>
+                <span>Size (mm)</span>
                 <span>Pieces</span>
                 <span />
               </div>
@@ -225,6 +278,15 @@ export function CastingModal({ onClose, onSaved, casting = null, inline = false,
                       />
                     )}
                   </div>
+                  <input
+                    aria-label={`Stone ${index + 1} size in millimeters`}
+                    type="number"
+                    min="0.01"
+                    step="0.01"
+                    placeholder="mm"
+                    value={stone.size_mm}
+                    onChange={(event) => changeStone(index, 'size_mm', event.target.value)}
+                  />
                   <input
                     aria-label={`Stone ${index + 1} pieces`}
                     type="number"
@@ -385,6 +447,11 @@ export function CastingDrawer({ casting, onClose, onEdit, onDelete }) {
         </div>
 
         <div className="drawer-body">
+          {casting.photo_url && (
+            <div className="drawer-design-photo-wrap">
+              <img className="drawer-design-photo" src={casting.photo_url} alt={`${casting.design} design`} />
+            </div>
+          )}
           <div className="drawer-stat-grid">
             <div className="drawer-stat">
               <span>Gross Weight</span>

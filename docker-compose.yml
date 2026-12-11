@@ -8,6 +8,7 @@ services:
       DJANGO_DEBUG: ${DJANGO_DEBUG:-false}
       DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
       DJANGO_DB_PATH: /data/db.sqlite3
+      DJANGO_MEDIA_ROOT: /data/media
       DASHBOARD_LOGIN_EMAIL: ${DASHBOARD_LOGIN_EMAIL:-}
       DASHBOARD_LOGIN_PASSWORD: ${DASHBOARD_LOGIN_PASSWORD:-}
     volumes:

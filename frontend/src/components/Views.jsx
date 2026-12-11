@@ -473,6 +473,7 @@ export function OrderRegister({
   onCreateNew,
 }) {
   const [query, setQuery] = useState('')
+  const [printingTarget, setPrintingTarget] = useState(null)
   const [dateFrom, setDateFrom] = useState('')
   const [dateTo, setDateTo] = useState('')
   const fromRef = useRef(null)
@@ -508,6 +509,14 @@ export function OrderRegister({
       )
     })
   }, [orders, statusFilter, query, dateFrom, dateTo])
+
+  function printSingleCasting(orderId, castingId) {
+    setPrintingTarget({ orderId, castingId })
+    requestAnimationFrame(() => {
+      window.print()
+      setPrintingTarget(null)
+    })
+  }
 
   return (
     <>
@@ -609,19 +618,24 @@ export function OrderRegister({
           icon={Search}
         />
       ) : (
-        <div className="saved-order-list">
+        <div className={`saved-order-list ${printingTarget ? 'printing-single-order' : ''}`}>
           {filteredOrders.map((order) => {
-            const totalStones = order.stone_totals.reduce((sum, stone) => sum + stone.quantity, 0)
             const sortedItems = [...(order.items || [])].sort((a, b) =>
               String(a.serial || '').localeCompare(String(b.serial || ''), undefined, {
                 numeric: true,
                 sensitivity: 'base',
               }),
             )
+            const isPrintingOrder = printingTarget?.orderId === order.id
+            const selectedPrintItem = isPrintingOrder
+              ? sortedItems.find((item) => item.casting_id === printingTarget.castingId)
+              : null
+            const displayStones = selectedPrintItem ? selectedPrintItem.stones || [] : order.stone_totals
+            const totalStones = displayStones.reduce((sum, stone) => sum + stone.quantity, 0)
             const isCompleted = order.status === 'Completed'
             const isUpdating = updatingOrderId === order.id
             return (
-              <article className="saved-order" key={order.id}>
+              <article className={`saved-order ${isPrintingOrder ? 'print-target' : ''}`} key={order.id}>
                 <div className="saved-order-heading">
                   <div className="saved-order-meta">
                     <span className="saved-order-number">{order.order_number}</span>
@@ -632,12 +646,23 @@ export function OrderRegister({
                     <div className="saved-order-customer">
                       <strong>{order.customer_name || 'Customer not specified'}</strong>
                       <span>
-                        {order.items.length} casting{order.items.length === 1 ? '' : 's'} ·{' '}
-                        <span className="mono">{formatDecimal(order.weight_total)} g</span> total weight
+                        {selectedPrintItem ? '1 casting' : `${order.items.length} casting${order.items.length === 1 ? '' : 's'}`} ·{' '}
+                        <span className="mono">{formatDecimal(selectedPrintItem?.weight_total || order.weight_total)} g</span> total weight
                       </span>
                     </div>
                   </div>
                   <div className="saved-order-actions">
+                    {sortedItems[0] && (
+                      <button
+                        className="action-icon-btn"
+                        type="button"
+                        onClick={() => printSingleCasting(order.id, sortedItems[0].casting_id)}
+                        aria-label={`Print casting ${sortedItems[0].serial}`}
+                        title="Print casting"
+                      >
+                        <Printer size={14} />
+                      </button>
+                    )}
                     <span className="date-pill" style={{ height: 32, fontSize: 11.5 }}>
                       <CalendarDays size={13} />
                       {formatDate(order.created_at)}
@@ -680,7 +705,7 @@ export function OrderRegister({
                     <div className="order-items-strip">
                       <span className="order-items-label">Castings</span>
                       {sortedItems.map((item) => (
-                        <div className="order-item-pill" key={item.casting_id}>
+                        <div className={`order-item-pill ${selectedPrintItem?.casting_id === item.casting_id ? 'print-target-item' : ''}`} key={item.casting_id}>
                           <span className="order-item-serial">{item.serial}</span>
                           <strong>{item.design}</strong>
                           <span className="order-item-weight">
@@ -691,19 +716,19 @@ export function OrderRegister({
                     </div>
                   )}
 
-                  {order.stone_totals.length ? (
+                  {displayStones.length ? (
                     <div className="saved-stone-table">
                       <div className="saved-stone-table-head">
                         <span>Stone Type</span>
                         <span>Pieces</span>
                         <span>Casting Breakdown</span>
                       </div>
-                      {order.stone_totals.map((stone) => (
+                      {displayStones.map((stone) => (
                         <div className="saved-stone-table-row" key={stone.type}>
                           <span style={{ fontWeight: 700, color: 'var(--ink)' }}>{stone.type}</span>
                           <strong>{stone.quantity} pcs</strong>
                           <div className="saved-stone-by-casting">
-                            {sortedItems.map((item) => {
+                            {(selectedPrintItem ? [selectedPrintItem] : sortedItems).map((item) => {
                               const used =
                                 item.stones?.find((entry) => entry.type === stone.type)?.quantity || 0
                               return (
@@ -727,7 +752,7 @@ export function OrderRegister({
 
                   <div className="saved-stone-total">
                     <span>
-                      {order.stone_totals.length} stone type{order.stone_totals.length === 1 ? '' : 's'}
+                      {displayStones.length} stone type{displayStones.length === 1 ? '' : 's'}
                     </span>
                     <strong>
                       Total stones <b>{totalStones}</b>

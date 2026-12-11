@@ -11,6 +11,7 @@ class Casting(models.Model):
     gross_weight = models.DecimalField(max_digits=9, decimal_places=3)
     stone_count = models.PositiveIntegerField(default=0)
     stone_weight = models.DecimalField(max_digits=9, decimal_places=3, default=0)
+    design_photo = models.FileField(upload_to="design-photos/", blank=True)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.CASTING)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -34,6 +35,7 @@ class Casting(models.Model):
 class CastingStone(models.Model):
     casting = models.ForeignKey(Casting, on_delete=models.CASCADE, related_name="stones")
     stone_type = models.CharField(max_length=80)
+    size_mm = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
     quantity = models.PositiveIntegerField(default=1)
     weight = models.DecimalField(max_digits=9, decimal_places=3)
 

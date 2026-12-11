@@ -90,6 +90,7 @@ function CastingsTable({ rows, onInspect, onEdit, onDelete }) {
         <thead>
           <tr>
             <th>Serial</th>
+            <th>Photo</th>
             <th>Design</th>
             <th>Gross Weight</th>
             <th>Stones</th>
@@ -110,6 +111,24 @@ function CastingsTable({ rows, onInspect, onEdit, onDelete }) {
                 onClick={() => onInspect(row)}
               >
                 <td className="serial-cell">{row.serial}</td>
+                <td>
+                  {row.photo_url ? (
+                    <button
+                      type="button"
+                      className="casting-photo-thumb-button"
+                      onClick={(event) => {
+                        event.stopPropagation()
+                        onInspect(row)
+                      }}
+                      aria-label={`View design photo for ${row.serial}`}
+                      title="View design photo"
+                    >
+                      <img className="casting-photo-thumb" src={row.photo_url} alt={`${row.design} design`} />
+                    </button>
+                  ) : (
+                    <span className="muted">—</span>
+                  )}
+                </td>
                 <td className="design-cell">{row.design}</td>
                 <td>
                   <span className="weight-pill">{formatDecimal(row.gross_weight)} g</span>

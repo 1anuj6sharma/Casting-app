@@ -1,11 +1,13 @@
 import json
 import hmac
+import mimetypes
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from pathlib import Path
 
 from django.conf import settings
 from django.db import transaction
 from django.db.models import Sum
-from django.http import JsonResponse
+from django.http import FileResponse, JsonResponse
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
@@ -74,10 +76,28 @@ def _casting_data(item):
         "id": item.id, "serial": item.serial, "design": item.design,
         "gross_weight": str(item.gross_weight), "stone_count": item.stone_count,
         "stone_weight": str(item.stone_weight), "status": item.status,
-        "stones": [{"id": stone.id, "type": stone.stone_type, "quantity": stone.quantity, "weight": str(stone.weight)}
+        "photo_url": f"/api/castings/{item.id}/photo/" if item.design_photo else "",
+        "stones": [{"id": stone.id, "type": stone.stone_type, "size_mm": str(stone.size_mm) if stone.size_mm is not None else "", "quantity": stone.quantity, "weight": str(stone.weight)}
                    for stone in item.stones.all()],
         "created_at": item.created_at.isoformat(),
     }
+
+
+@require_http_methods(["GET"])
+def casting_photo(request, casting_id):
+    try:
+        item = Casting.objects.get(pk=casting_id)
+    except Casting.DoesNotExist:
+        return JsonResponse({"error": "Casting not found."}, status=404)
+    if not item.design_photo:
+        return JsonResponse({"error": "No design photo is saved for this casting."}, status=404)
+    response = FileResponse(
+        item.design_photo.open("rb"),
+        content_type=mimetypes.guess_type(item.design_photo.name)[0] or "application/octet-stream",
+    )
+    response["Cache-Control"] = "private, max-age=3600"
+    response["X-Content-Type-Options"] = "nosniff"
+    return response
 
 
 def _order_data(order):
@@ -144,6 +164,26 @@ def _body(request):
         raise ValueError("Request body must be valid JSON.")
 
 
+def _casting_payload(request):
+    if request.content_type == "multipart/form-data":
+        data = request.POST.dict()
+        if data.get("stones"):
+            data["stones"] = json.loads(data["stones"])
+        return data
+    return _body(request)
+
+
+def _validate_design_photo(photo):
+    if photo is None:
+        return None
+    allowed_extensions = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp"}
+    if Path(photo.name).suffix.lower() not in allowed_extensions or not (photo.content_type or "").startswith("image/"):
+        return "Choose a JPG, PNG, WebP, GIF, or BMP image."
+    if photo.size > 10 * 1024 * 1024:
+        return "Design photos must be 10 MB or smaller."
+    return None
+
+
 @require_http_methods(["GET"])
 def dashboard_summary(request):
     today = timezone.localdate()
@@ -184,7 +224,11 @@ def castings(request):
             items = items.filter(created_at__date=timezone.localdate())
         return JsonResponse({"castings": [_casting_data(item) for item in items[:100]]})
     try:
-        data = _body(request)
+        data = _casting_payload(request)
+        design_photo = request.FILES.get("design_photo")
+        photo_error = _validate_design_photo(design_photo)
+        if photo_error:
+            return JsonResponse({"error": photo_error}, status=400)
         design = str(data.get("design", "")).strip()
         serial = str(data.get("serial", "")).strip()
         if not design:
@@ -204,10 +248,11 @@ def castings(request):
                     return JsonResponse({"error": "Each stone needs a type and weight."}, status=400)
                 stone_type = str(stone.get("type", "")).strip()
                 stone_weight = Decimal(str(stone.get("weight", "0") or "0"))
+                size_mm = Decimal(str(stone["size_mm"])) if stone.get("size_mm") not in (None, "") else None
                 quantity = int(stone.get("quantity", 1))
-                if not stone_type or stone_weight < 0 or quantity <= 0:
+                if not stone_type or stone_weight < 0 or quantity <= 0 or (size_mm is not None and size_mm <= 0):
                     return JsonResponse({"error": "Enter a type, positive quantity and non-negative weight for every stone type."}, status=400)
-                normalized_stones.append({"stone_type": stone_type, "quantity": quantity, "weight": stone_weight})
+                normalized_stones.append({"stone_type": stone_type, "size_mm": size_mm, "quantity": quantity, "weight": stone_weight})
             count = sum(stone["quantity"] for stone in normalized_stones)
             stones = sum((stone["weight"] for stone in normalized_stones), Decimal("0"))
         else:
@@ -218,10 +263,11 @@ def castings(request):
             return JsonResponse({"error": "Weight must be positive and stone values cannot be negative."}, status=400)
         item = Casting.objects.create(serial=serial, design=design, gross_weight=gross,
                                       stone_count=count, stone_weight=stones,
-                                      status=data.get("status", Casting.Status.CASTING))
+                                      status=data.get("status", Casting.Status.CASTING),
+                                      design_photo=design_photo)
         if normalized_stones:
             CastingStone.objects.bulk_create([
-                CastingStone(casting=item, stone_type=stone["stone_type"], quantity=stone["quantity"], weight=stone["weight"])
+                CastingStone(casting=item, stone_type=stone["stone_type"], size_mm=stone["size_mm"], quantity=stone["quantity"], weight=stone["weight"])
                 for stone in normalized_stones
             ])
         AuditEntry.objects.create(action="Casting created", detail=f"{item.serial} · {item.design}")
@@ -334,12 +380,18 @@ def update_casting(request, casting_id):
         return JsonResponse({"deleted": True, "id": casting_id})
 
     try:
-        data = _body(request)
+        data = _casting_payload(request)
         item = Casting.objects.get(pk=casting_id)
     except Casting.DoesNotExist:
         return JsonResponse({"error": "Casting not found."}, status=404)
     except ValueError as error:
         return JsonResponse({"error": str(error)}, status=400)
+
+    design_photo = request.FILES.get("design_photo")
+    photo_error = _validate_design_photo(design_photo)
+    if photo_error:
+        return JsonResponse({"error": photo_error}, status=400)
+    remove_design_photo = data.get("remove_design_photo") == "true"
 
     try:
         status = data.get("status", item.status)
@@ -367,15 +419,21 @@ def update_casting(request, casting_id):
                 stone_type = str(stone.get("type", "")).strip()
                 quantity = int(stone.get("quantity", 1))
                 weight = Decimal(str(stone.get("weight", "0") or "0"))
-                if not stone_type or quantity <= 0 or weight < 0:
+                size_mm = Decimal(str(stone["size_mm"])) if stone.get("size_mm") not in (None, "") else None
+                if not stone_type or quantity <= 0 or weight < 0 or (size_mm is not None and size_mm <= 0):
                     return JsonResponse({"error": "Enter a stone name, positive quantity and non-negative weight."}, status=400)
-                normalized_stones.append({"type": stone_type, "quantity": quantity, "weight": weight})
+                normalized_stones.append({"type": stone_type, "size_mm": size_mm, "quantity": quantity, "weight": weight})
 
         with transaction.atomic():
             item.serial = serial
             item.design = design
             item.gross_weight = gross
             item.status = status
+            if design_photo:
+                item.design_photo = design_photo
+            elif remove_design_photo and item.design_photo:
+                item.design_photo.delete(save=False)
+                item.design_photo = ""
             if "stones" in data:
                 item.stone_count = sum(stone["quantity"] for stone in normalized_stones)
                 item.stone_weight = sum((stone["weight"] for stone in normalized_stones), Decimal("0"))
@@ -383,7 +441,7 @@ def update_casting(request, casting_id):
             if "stones" in data:
                 item.stones.all().delete()
                 CastingStone.objects.bulk_create([
-                    CastingStone(casting=item, stone_type=stone["type"], quantity=stone["quantity"], weight=stone["weight"])
+                    CastingStone(casting=item, stone_type=stone["type"], size_mm=stone["size_mm"], quantity=stone["quantity"], weight=stone["weight"])
                     for stone in normalized_stones
                 ])
         AuditEntry.objects.create(action="Casting updated", detail=f"{item.serial} - {item.design}")
