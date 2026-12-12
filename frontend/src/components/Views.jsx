@@ -163,13 +163,17 @@ export function StoneManager({ stones, castings = [], onAdded, onRequestDelete }
 export function NewOrderForm({ castings, onSaved }) {
   const [customerName, setCustomerName] = useState('')
   const [lines, setLines] = useState([{ casting_id: '', weight_per_piece: '' }])
+  const [sameWeightForAll, setSameWeightForAll] = useState(false)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
 
   function updateLine(index, key, value) {
-    setLines((current) =>
-      current.map((line, lineIndex) => (lineIndex === index ? { ...line, [key]: value } : line)),
-    )
+    setLines((current) => {
+      if (sameWeightForAll && key === 'weight_per_piece' && index === 0) {
+        return current.map((line) => ({ ...line, weight_per_piece: value }))
+      }
+      return current.map((line, lineIndex) => (lineIndex === index ? { ...line, [key]: value } : line))
+    })
   }
 
   function selectCasting(index, castingId) {
@@ -180,7 +184,11 @@ export function NewOrderForm({ castings, onSaved }) {
           ? {
               ...line,
               casting_id: castingId,
-              weight_per_piece: casting ? formatDecimal(casting.gross_weight) : '',
+              weight_per_piece: sameWeightForAll
+                ? current[0].weight_per_piece
+                : casting
+                  ? formatDecimal(casting.gross_weight)
+                  : '',
             }
           : line,
       ),
@@ -188,7 +196,17 @@ export function NewOrderForm({ castings, onSaved }) {
   }
 
   function addLine() {
-    setLines((current) => [...current, { casting_id: '', weight_per_piece: '' }])
+    setLines((current) => [
+      ...current,
+      { casting_id: '', weight_per_piece: sameWeightForAll ? current[0].weight_per_piece : '' },
+    ])
+  }
+
+  function toggleSameWeight(checked) {
+    setSameWeightForAll(checked)
+    if (checked) {
+      setLines((current) => current.map((line) => ({ ...line, weight_per_piece: current[0].weight_per_piece })))
+    }
   }
 
   function removeLine(index) {
@@ -310,6 +328,14 @@ export function NewOrderForm({ castings, onSaved }) {
         </div>
 
         <div>
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, marginBottom: 12, cursor: 'pointer' }}>
+            <input
+              type="checkbox"
+              checked={sameWeightForAll}
+              onChange={(event) => toggleSameWeight(event.target.checked)}
+            />
+            Same target weight for all castings
+          </label>
           <div className="order-lines-heading" style={{ marginBottom: 8 }}>
             <span>Casting design</span>
             <span>Target weight (g)</span>
@@ -347,6 +373,7 @@ export function NewOrderForm({ castings, onSaved }) {
                     placeholder="0.000"
                     value={line.weight_per_piece}
                     onChange={(event) => updateLine(index, 'weight_per_piece', event.target.value)}
+                    readOnly={sameWeightForAll && index > 0}
                     required
                   />
                   <button
